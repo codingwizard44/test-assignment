@@ -107,6 +107,20 @@ const Navbar = ({ setShowSidebar, showSidebar, open, setOpen }) => {
   const [date, setDate] = useState(new Date());
   const [openPasswordChange, setOpenPasswordChange] = useState(false);
 
+  const timeZoneLabel = new Intl.DateTimeFormat(undefined, {
+    timeZoneName: "short",
+  })
+    .formatToParts(date)
+    .find((part) => part.type === "timeZoneName")?.value;
+
+  // Use a stable, fixed-width time to avoid layout shift (24h, 2-digit)
+  const formattedTime = new Intl.DateTimeFormat(undefined, {
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hour12: false,
+  }).format(date);
+
   /////////////////////////////////////////// USE EFFECTS ////////////////////////////////////////////
   useEffect(() => {
     var timer = setInterval(() => setDate(new Date()), 1000);
@@ -145,7 +159,11 @@ const Navbar = ({ setShowSidebar, showSidebar, open, setOpen }) => {
             </IconButton>
             <div>
               <p className="text-sky-400 text-xl gap-1 flex items-center">
-                <PiTimerLight className="text-[25px]" /> {date.toLocaleTimeString()}
+                <PiTimerLight className="text-[25px]" />
+                <span className="inline-block text-center w-[6ch]">{formattedTime}</span>
+                {timeZoneLabel && (
+                  <span className="text-gray-500 text-base">({timeZoneLabel})</span>
+                )}
               </p>
             </div>
           </div>

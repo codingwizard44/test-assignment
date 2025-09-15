@@ -1,63 +1,84 @@
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { createEmployee } from "../../redux/action/user";
-import { useNavigate } from "react-router-dom";
-import Topbar from "./Topbar";
-import {
-  Divider,
-  Dialog,
-  DialogContent,
-  DialogTitle,
-  Slide,
-  DialogActions,
-  TextField,
-  FormGroup,
-  FormControlLabel,
-  Checkbox,
-} from "@mui/material";
+import { createClient, createEmployee } from "../../redux/action/user";
+import { Divider, Dialog, DialogContent, DialogTitle, Slide, DialogActions, TextField } from "@mui/material";
 import { PiNotepad, PiXLight } from "react-icons/pi";
-import { CFormSelect } from "@coreui/react";
-import { pakistanCities } from "../../constant";
 
 const Transition = React.forwardRef(function Transition(props, ref) {
   return <Slide direction="down" ref={ref} {...props} />;
 });
 
-const CreateUser = ({ open, setOpen, scroll }) => {
+const Create = ({ open, setOpen, scroll = "paper", role }) => {
   //////////////////////////////////////// VARIABLES /////////////////////////////////////
   const { isFetching } = useSelector((state) => state.user);
   const dispatch = useDispatch();
-  const initialEmployeeState = {
+  const isEmployee = role === 'employee';
+  const title = isEmployee ? 'Add New Employee' : 'Add New Client';
+
+  const initialState = {
     firstName: "",
     lastName: "",
     username: "",
     password: "",
     phone: "",
     email: "",
-  }
+  };
 
   //////////////////////////////////////// STATES /////////////////////////////////////
-  const [employeeData, setEmployeeData] = useState(initialEmployeeState);
-
-  //////////////////////////////////////// USE EFFECTS /////////////////////////////////////
+  const [formData, setFormData] = useState(initialState);
+  const [errors, setErrors] = useState({
+    firstName: "",
+    lastName: "",
+    username: "",
+    password: "",
+    phone: "",
+    email: "",
+  });
 
   //////////////////////////////////////// FUNCTIONS /////////////////////////////////////
+  const validate = () => {
+    const newErrors = {
+      firstName: formData.firstName ? "" : "First name is required",
+      lastName: formData.lastName ? "" : "Last name is required",
+      username: formData.username ? "" : "User name is required",
+      password: isEmployee ? (formData.password ? "" : "Password is required") : "",
+      phone: formData.phone ? "" : "Phone is required",
+      email: "",
+    };
+
+    if (formData.email) {
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      if (!emailRegex.test(formData.email)) {
+        newErrors.email = "Enter a valid email address";
+      }
+    }
+
+    setErrors(newErrors);
+    return Object.values(newErrors).every((msg) => msg === "");
+  };
+
   const handleSubmit = (e) => {
     e.preventDefault();
-    const { firstName, lastName, username, password, phone, email } = employeeData
-    if (!firstName || !lastName || !username || !password || !phone  )
-      return alert("Make sure to provide all the fields")
-    dispatch(createEmployee(employeeData, setOpen));
-    setEmployeeData(initialEmployeeState)
+    const isValid = validate();
+    if (!isValid) return;
+    if (isEmployee) {
+      dispatch(createEmployee(formData, setOpen));
+    } else {
+      const { password, ...clientPayload } = formData; // do not send password for client
+      dispatch(createClient(clientPayload, setOpen));
+    }
+    setFormData(initialState);
+    setErrors({ firstName: "", lastName: "", username: "", password: "", phone: "", email: "" });
   };
 
   const handleChange = (field, value) => {
-    setEmployeeData((prevFilters) => ({ ...prevFilters, [field]: value, }));
+    setFormData((prev) => ({ ...prev, [field]: value }));
+    setErrors((prev) => ({ ...prev, [field]: "" }));
   };
 
   const handleClose = () => {
     setOpen(false);
-    setEmployeeData(initialEmployeeState)
+    setFormData(initialState);
   };
 
   return (
@@ -72,7 +93,7 @@ const CreateUser = ({ open, setOpen, scroll }) => {
         maxWidth="sm"
         aria-describedby="alert-dialog-slide-description">
         <DialogTitle className="flex items-center justify-between">
-          <div className="text-sky-400 font-primary">Add New Employee</div>
+          <div className="text-sky-400 font-primary">{title}</div>
           <div className="cursor-pointer" onClick={handleClose}>
             <PiXLight className="text-[25px]" />
           </div>
@@ -81,7 +102,7 @@ const CreateUser = ({ open, setOpen, scroll }) => {
           <div className="flex flex-col gap-2 p-3 text-gray-500 font-primary">
             <div className="text-xl flex justify-start items-center gap-2 font-normal">
               <PiNotepad size={23} />
-              <span>Employee Detials</span>
+              <span>{isEmployee ? 'Employee Details' : 'Client Details'}</span>
             </div>
             <Divider />
             <table className="mt-4">
@@ -91,8 +112,10 @@ const CreateUser = ({ open, setOpen, scroll }) => {
                   <TextField
                     size="small"
                     fullWidth
-                    value={employeeData.firstName}
+                    value={formData.firstName}
                     onChange={(e) => handleChange('firstName', e.target.value)}
+                    error={Boolean(errors.firstName)}
+                    helperText={errors.firstName}
                   />
                 </td>
               </tr>
@@ -102,8 +125,10 @@ const CreateUser = ({ open, setOpen, scroll }) => {
                   <TextField
                     size="small"
                     fullWidth
-                    value={employeeData.lastName}
+                    value={formData.lastName}
                     onChange={(e) => handleChange('lastName', e.target.value)}
+                    error={Boolean(errors.lastName)}
+                    helperText={errors.lastName}
                   />
                 </td>
               </tr>
@@ -113,8 +138,10 @@ const CreateUser = ({ open, setOpen, scroll }) => {
                   <TextField
                     size="small"
                     fullWidth
-                    value={employeeData.username}
+                    value={formData.username}
                     onChange={(e) => handleChange('username', e.target.value)}
+                    error={Boolean(errors.username)}
+                    helperText={errors.username}
                   />
                 </td>
               </tr>
@@ -125,32 +152,40 @@ const CreateUser = ({ open, setOpen, scroll }) => {
                     size="small"
                     fullWidth
                     placeholder="Optional"
-                    value={employeeData.email}
+                    value={formData.email}
                     onChange={(e) => handleChange('email', e.target.value)}
+                    error={Boolean(errors.email)}
+                    helperText={errors.email || ""}
                   />
                 </td>
               </tr>
-              <tr>
-                <td className="flex items-start pt-2 text-lg">Password </td>
-                <td className="pb-4">
-                  <TextField
-                    type="password"
-                    value={employeeData.password}
-                    onChange={(e) => handleChange("password", e.target.value)}
-                    size="small"
-                    fullWidth
-                  />
-                </td>
-              </tr>
+              {isEmployee && (
+                <tr>
+                  <td className="flex items-start pt-2 text-lg">Password </td>
+                  <td className="pb-4">
+                    <TextField
+                      type="password"
+                      value={formData.password}
+                      onChange={(e) => handleChange("password", e.target.value)}
+                      size="small"
+                      fullWidth
+                      error={Boolean(errors.password)}
+                      helperText={errors.password}
+                    />
+                  </td>
+                </tr>
+              )}
               <tr>
                 <td className="flex items-start pt-2 text-lg">Phone </td>
                 <td className="pb-4">
                   <TextField
                     type="number"
                     size="small"
-                    value={employeeData.phone}
+                    value={formData.phone}
                     onChange={(e) => handleChange("phone", e.target.value)}
                     fullWidth
+                    error={Boolean(errors.phone)}
+                    helperText={errors.phone}
                   />
                 </td>
               </tr>
@@ -174,8 +209,8 @@ const CreateUser = ({ open, setOpen, scroll }) => {
         </DialogActions>
       </Dialog>
     </div>
-
   );
 };
 
-export default CreateUser;
+export default Create;
+
